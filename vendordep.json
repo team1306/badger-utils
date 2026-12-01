@@ -7,7 +7,7 @@
     }
   ],
   "fileName": "badger-utils.json",
-  "wpilibYear": "2027_alpha8",
+  "wpilibYear": "2027_alpha7",
   "jsonUrl": "https://raw.githubusercontent.com/team1306/badger-utils/main/vendordep.json",
   "name": "BadgerUtil",
   "jniDependencies": [],

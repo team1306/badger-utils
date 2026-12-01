@@ -29,8 +29,8 @@ if (project.hasProperty('releaseMode')) {
 }
 wpilibRepositories.use2027Repos()
 
-def wpilibVersion = "2027.0.0-alpha-7"
-def advantageKitVersion = "27.0.0-alpha-5"
+def wpilibVersion = "2027.0.0-alpha-8"
+def advantageKitVersion = "27.0.0-alpha-7"
 def pheonix6Version = "26.70.0-alpha-2";
 
 dependencies {
@@ -56,6 +56,8 @@ dependencies {
     errorprone("com.google.errorprone:error_prone_core:2.37.0")
 
     testImplementation platform('org.junit:junit-bom:5.10.0')
+    // The reusable simulation extension and environment check live in the main source set.
+    compileOnly 'org.junit.jupiter:junit-jupiter-api:5.10.0'
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 

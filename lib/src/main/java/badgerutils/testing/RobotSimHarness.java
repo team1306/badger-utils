@@ -2,8 +2,10 @@ package badgerutils.testing;
 
 import com.ctre.phoenix6.unmanaged.Unmanaged;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import org.littletonrobotics.junction.AutoLogOutputManager;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command3.Scheduler;
@@ -17,20 +19,18 @@ import org.wpilib.simulation.XboxControllerSim;
 import org.wpilib.system.RobotController;
 
 /**
- * Boots the real {@link frc.robot.Robot} in simulation and drives it one loop at a time, so tests
- * can inject controller input and observe what the robot actually commands.
+ * Boots a team-supplied robot in simulation and drives it one loop at a time.
  *
- * <p><b>To write a test:</b> annotate the class with
- * {@code @ExtendWith(RobotSimulationExtension.class)}, then call {@link #getInstance()}. The
- * extension builds the robot once and resets input state between tests.
+ * <p>Use a shared {@link RobotSimulationExtension} registered with {@code @RegisterExtension} to
+ * create the harness once and reset inputs between tests. The supplied factory is invoked only
+ * after HAL and controller inputs are initialized.
  *
- * <p><b>Why this is a singleton.</b> A great deal of the robot's startup is one-shot per JVM:
- * {@code Logger.start()}, {@code NamedCommands.registerCommand} (called six times by {@code
- * Autos}), the static {@code Controls.persistentTriggers} set, and {@code AutoBuilder.configure}.
- * Constructing a second {@code RobotContainer} would double-register all of it. Gradle runs the
- * whole test task in one JVM, so a static instance is genuinely process-wide.
+ * <p>Share one harness per JVM: robot startup may register commands and start AdvantageKit logging
+ * that cannot be initialized a second time. Run simulation tests sequentially.
+ *
+ * @param <C> the team's robot container type
  */
-public final class RobotSimHarness {
+public final class RobotSimHarness<C> {
 
   public static final double PERIOD_SECONDS = 0.02;
 
@@ -47,22 +47,14 @@ public final class RobotSimHarness {
    */
   private static final int SETTLE_LOOPS = 5;
 
-  private static RobotSimHarness instance;
-
-  private final SimulatedRobot robot;
+  private final SimulationRobot<C> robot;
   private final XboxControllerSim driver;
   private final XboxControllerSim operator;
   private final List<Runnable> preLoopHooks = new CopyOnWriteArrayList<>();
 
-  /** Returns the process-wide harness, booting the robot on first call. */
-  public static synchronized RobotSimHarness getInstance() {
-    if (instance == null) {
-      instance = new RobotSimHarness();
-    }
-    return instance;
-  }
-
-  private RobotSimHarness() {
+  /** Initializes simulation before invoking the factory for the team's initialized robot. */
+  public RobotSimHarness(Supplier<? extends SimulationRobot<C>> robotFactory) {
+    Objects.requireNonNull(robotFactory, "robotFactory");
     if (!HAL.initialize()) {
       throw new IllegalStateException("HAL.initialize failed; simulation natives may be missing");
     }
@@ -95,7 +87,7 @@ public final class RobotSimHarness {
     Logger.disableConsoleCapture();
 
     // Constructing Robot runs Logger.start() and builds RobotContainer, which installs bindings.
-    robot = new SimulatedRobot();
+    robot = Objects.requireNonNull(robotFactory.get(), "robotFactory returned null");
 
     // Mirror what LoggedRobot.startCompetition() does after robotInit, so @AutoLogOutput fields are
     // registered and the cycle opened by Logger.start() is closed.
@@ -194,7 +186,7 @@ public final class RobotSimHarness {
     return operator;
   }
 
-  public RobotContainer robotContainer() {
+  public C robotContainer() {
     return robot.getRobotContainer();
   }
 

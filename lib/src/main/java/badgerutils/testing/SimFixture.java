@@ -15,11 +15,10 @@ import org.wpilib.command3.Scheduler;
  * Observes the four shooter motors through Phoenix's simulation layer, and feeds them the inputs a
  * physical robot would supply.
  *
- * <p>These are second handles on the same CAN IDs that {@link
- * frc.robot.subsystems.shooter.ShooterIOReal} drives. Phoenix keys a device's simulation state
- * purely by device ID, so a second {@code TalonFX} observes the identical simulated device. That
- * lets tests read what the real IO layer commanded without adding test-only accessors to shipping
- * code.
+ * <p>These are second handles on the same CAN IDs that the team robot drives. Phoenix keys a
+ * device's simulation state purely by device ID, so a second {@code TalonFX} observes the identical
+ * simulated device. That lets tests read what the real IO layer commanded without adding test-only
+ * accessors to shipping code.
  *
  * <p>Note that the shooter's left and right pairs are configured with opposite inversion, so a
  * command that spins the wheels the same direction physically produces opposite-signed outputs.
@@ -35,7 +34,7 @@ public class SimFixture {
   private final Map<TalonFX, TalonFXSimState> motorSims;
   private final Map<CANcoder, CANcoderSimState> encoders;
 
-  public SimFixture(RobotSimHarness harness, TalonFX[] motors, CANcoder[] encoders) {
+  public SimFixture(RobotSimHarness<?> harness, TalonFX[] motors, CANcoder[] encoders) {
     this.motorSims = new HashMap<>();
     for (TalonFX motor : motors) {
       this.motorSims.put(motor, motor.getSimState());
@@ -53,7 +52,7 @@ public class SimFixture {
   }
 
   public void checkMotorCondition(
-      RobotSimHarness harness,
+      RobotSimHarness<?> harness,
       String failureMessage,
       Function<TalonFX, Boolean> condition,
       int maxLoops) {
@@ -68,13 +67,13 @@ public class SimFixture {
         maxLoops);
   }
 
-  public void startCommand(RobotSimHarness harness, Command command) {
+  public void startCommand(RobotSimHarness<?> harness, Command command) {
     Scheduler.getDefault().cancelAll();
     harness.enableTeleop();
     Scheduler.getDefault().schedule(command);
   }
 
-  public void assertMotorsRunning(RobotSimHarness harness, String failureMessage, int maxLoops) {
+  public void assertMotorsRunning(RobotSimHarness<?> harness, String failureMessage, int maxLoops) {
     checkMotorCondition(
         harness,
         failureMessage,
@@ -82,7 +81,7 @@ public class SimFixture {
         maxLoops);
   }
 
-  public void assertMotorsStopped(RobotSimHarness harness, String failureMessage, int maxLoops) {
+  public void assertMotorsStopped(RobotSimHarness<?> harness, String failureMessage, int maxLoops) {
     checkMotorCondition(
         harness,
         failureMessage,

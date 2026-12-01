@@ -45,6 +45,7 @@ class SimulationEnvironmentTest {
    * is 30.
    */
   private static final int UNUSED_DEVICE_ID = 40;
+
   private static final CANBus UNUSED_CAN_BUS = new CANBus("unused");
 
   private static final double SUPPLY_VOLTAGE = 12.0;

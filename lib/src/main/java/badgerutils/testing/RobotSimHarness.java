@@ -1,9 +1,7 @@
 package badgerutils.testing;
 
 import com.ctre.phoenix6.unmanaged.Unmanaged;
-import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.AutoLogOutputManager;
@@ -50,7 +48,15 @@ public final class RobotSimHarness<C> {
   private final SimulationRobot<C> robot;
   private final XboxControllerSim driver;
   private final XboxControllerSim operator;
-  private final List<Runnable> preLoopHooks = new CopyOnWriteArrayList<>();
+  private final PreLoopHooks preLoopHooks = new PreLoopHooks();
+
+  /**
+   * A removable loop callback. Closing it repeatedly is harmless and throws no checked exception.
+   */
+  public interface HookRegistration extends AutoCloseable {
+    @Override
+    void close();
+  }
 
   /** Initializes simulation before invoking the factory for the team's initialized robot. */
   public RobotSimHarness(Supplier<? extends SimulationRobot<C>> robotFactory) {
@@ -107,7 +113,7 @@ public final class RobotSimHarness<C> {
     for (int i = 0; i < loops; i++) {
       // Belt-and-braces: keeps Phoenix devices actuating even if the DS enable path lapses.
       Unmanaged.feedEnable((int) (PERIOD_MILLIS * 10));
-      preLoopHooks.forEach(runnable -> runnable.run());
+      preLoopHooks.run();
 
       Logger.AdvancedHooks.invokePeriodicBeforeUser();
       long userCodeStart = RobotController.getTime();
@@ -193,9 +199,11 @@ public final class RobotSimHarness<C> {
   /**
    * Registers a callback run before each loop, used by fixtures to feed simulated device inputs
    * (supply voltage, sensor readings) the way a physical robot would.
+   *
+   * @return a registration to close when the callback is no longer needed
    */
-  public void addPreLoopHook(Runnable hook) {
-    preLoopHooks.add(hook);
+  public HookRegistration addPreLoopHook(Runnable hook) {
+    return preLoopHooks.add(hook);
   }
 
   /** Returns all controls to neutral and cancels running commands. Called between tests. */

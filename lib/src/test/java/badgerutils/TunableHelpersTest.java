@@ -2,8 +2,9 @@ package badgerutils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import badgerutils.advantagekit.PIDTunable;
 import badgerutils.networktables.LoggedNetworkTablesBuilder;
+import badgerutils.networktables.PIDTunable;
+
 import com.ctre.phoenix6.configs.SlotConfigs;
 import java.util.ArrayList;
 import java.util.List;

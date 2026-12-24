@@ -1,77 +1,41 @@
 package badgerutils.advantagekit;
 
-import badgerutils.motor.MotorConfigUtils;
 import com.ctre.phoenix6.configs.SlotConfigs;
 import com.ctre.phoenix6.hardware.TalonFX;
-import org.littletonrobotics.junction.AutoLogOutput;
+import org.wpilib.tunable.TunableConfig;
+import org.wpilib.tunable.TunableOption;
+import org.wpilib.tunable.TunableTable;
+import org.wpilib.tunable.Tunables;
 
-/**
- * A class that automatically adds PID values to the NetworkTables and updates the motors when they
- * are changed.
- */
+/** Publishes PID and feedforward gains and applies tuned values to a group of TalonFX motors. */
 public class PIDTunable {
-  @AutoLogOutput private final LoggedNetworkNumberPlus kPSupplier;
-  @AutoLogOutput private final LoggedNetworkNumberPlus kDSupplier;
-  @AutoLogOutput private final LoggedNetworkNumberPlus kSSupplier;
-  @AutoLogOutput private final LoggedNetworkNumberPlus kVSupplier;
-  @AutoLogOutput private final LoggedNetworkNumberPlus kGSupplier;
-  @AutoLogOutput private final LoggedNetworkNumberPlus kASupplier;
-  @AutoLogOutput private final LoggedNetworkNumberPlus kISupplier;
-
   private final TalonFX[] motors;
-
-  private final SlotConfigs defaultConfig;
+  private final SlotConfigs config;
 
   /**
-   * Creates a new PIDTunable object that automatically adds the PID values to the NetworkTables and
-   * updates the motors when they are changed.
+   * Publishes a copy of the slot's gains under {@code Tuning/<subsystemName>}.
    *
-   * @param subsystemName The name of the subsystem that the Tunables will be logged under.
-   * @param defaultConfig The default PID configuration.
-   * @param motors The motors to update when the values are changed.
+   * @param subsystemName the subsystem to tune
+   * @param defaultConfig the initial slot configuration, left unchanged by tuning
+   * @param motors the motors to update when a gain is tuned
    */
   public PIDTunable(String subsystemName, SlotConfigs defaultConfig, TalonFX... motors) {
-    this.kPSupplier =
-        new LoggedNetworkNumberPlus("Tuning/" + subsystemName + "/kP", defaultConfig.kP);
-    this.kDSupplier =
-        new LoggedNetworkNumberPlus("Tuning/" + subsystemName + "/kD", defaultConfig.kD);
-    this.kSSupplier =
-        new LoggedNetworkNumberPlus("Tuning/" + subsystemName + "/kS", defaultConfig.kS);
-    this.kVSupplier =
-        new LoggedNetworkNumberPlus("Tuning/" + subsystemName + "/kV", defaultConfig.kV);
-    this.kGSupplier =
-        new LoggedNetworkNumberPlus("Tuning/" + subsystemName + "/kG", defaultConfig.kG);
-    this.kASupplier =
-        new LoggedNetworkNumberPlus("Tuning/" + subsystemName + "/kA", defaultConfig.kA);
-    this.kISupplier =
-        new LoggedNetworkNumberPlus("Tuning/" + subsystemName + "/kI", defaultConfig.kI);
     this.motors = motors;
-    this.defaultConfig = defaultConfig;
+    this.config = defaultConfig.clone();
 
-    kPSupplier.addSubscriber(value -> updatePID());
-    kDSupplier.addSubscriber(value -> updatePID());
-    kSSupplier.addSubscriber(value -> updatePID());
-    kVSupplier.addSubscriber(value -> updatePID());
-    kGSupplier.addSubscriber(value -> updatePID());
-    kASupplier.addSubscriber(value -> updatePID());
-    kISupplier.addSubscriber(value -> updatePID());
+    TunableTable table = Tunables.getTable("Tuning/" + subsystemName);
+    TunableConfig options = TunableConfig.of(TunableOption.onTune(this::updatePID));
+
+    table.publishDouble("kP", () -> config.kP, v -> config.kP = v, options);
+    table.publishDouble("kI", () -> config.kI, v -> config.kI = v, options);
+    table.publishDouble("kD", () -> config.kD, v -> config.kD = v, options);
+    table.publishDouble("kS", () -> config.kS, v -> config.kS = v, options);
+    table.publishDouble("kV", () -> config.kV, v -> config.kV = v, options);
+    table.publishDouble("kG", () -> config.kG, v -> config.kG = v, options);
+    table.publishDouble("kA", () -> config.kA, v -> config.kA = v, options);
   }
 
   private void updatePID() {
-    SlotConfigs config =
-        MotorConfigUtils.createSlotConfig(
-            defaultConfig.SlotNumber,
-            kPSupplier.get(),
-            kISupplier.get(),
-            kDSupplier.get(),
-            kSSupplier.get(),
-            kVSupplier.get(),
-            kGSupplier.get(),
-            kASupplier.get(),
-            defaultConfig.GravityType,
-            defaultConfig.StaticFeedforwardSign);
-    config.SlotNumber = defaultConfig.SlotNumber;
-
     for (TalonFX motor : motors) {
       motor.getConfigurator().apply(config);
     }

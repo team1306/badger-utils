@@ -1,6 +1,5 @@
 package badgerutils.motor;
 
-import badgerutils.commands.Commands;
 import com.ctre.phoenix6.controls.ControlRequest;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.NeutralOut;
@@ -42,7 +41,7 @@ public class MotorGroup {
     this.leader = this.motors[0];
 
     Command leaderChooser =
-        Commands.createInstantCommand(() -> chooseLeader()).named("MotorGroupWatcher");
+        Command.noRequirements(coroutine -> chooseLeader()).named("MotorGroupWatcher");
     for (TalonFX talonFX : this.motors) {
       Trigger disconnected = new Trigger(() -> !talonFX.isConnected());
       disconnected.onTrue(leaderChooser);

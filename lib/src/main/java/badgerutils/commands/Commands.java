@@ -8,20 +8,6 @@ import org.wpilib.command3.NeedsNameBuilderStage;
 public class Commands {
 
   /**
-   * Creates a simple command that runs the given {@link Runnable} once with no subsystem
-   * requirements.
-   *
-   * @param runnable the action to perform when the command executes
-   * @return a command builder stage that can be named and scheduled
-   */
-  public static NeedsNameBuilderStage createInstantCommand(Runnable runnable) {
-    return Command.noRequirements(
-        coroutine -> {
-          runnable.run();
-        });
-  }
-
-  /**
    * Creates a command that runs an action once when it starts and another action when it is
    * cancelled. This command will never end naturally and has no requirements.
    *
@@ -71,30 +57,6 @@ public class Commands {
    */
   public static NeedsNameBuilderStage createRunEndCommand(Runnable whileExecuting, Runnable onEnd) {
     return Command.noRequirements(
-            coroutine -> {
-              while (true) {
-                whileExecuting.run();
-                coroutine.yield();
-              }
-            })
-        .whenCanceled(onEnd);
-  }
-
-  /**
-   * Creates a command that repeatedly executes the given action until the command is canceled.
-   *
-   * <p>The returned command runs {@code whileExecuting} once per scheduler iteration and continues
-   * indefinitely until canceled, at which point {@code onEnd} is executed.
-   *
-   * @param whileExecuting the action to run repeatedly while the command is active
-   * @param onEnd the action to perform when the command is canceled
-   * @param requirement the mechanism that owns this command
-   * @return a command builder stage that can be named and scheduled
-   */
-  public static NeedsNameBuilderStage createRunEndCommand(
-      Runnable whileExecuting, Runnable onEnd, Mechanism requirement) {
-    return requirement
-        .run(
             coroutine -> {
               while (true) {
                 whileExecuting.run();

@@ -3,11 +3,11 @@
     {
       "groupId": "com.github.team1306",
       "artifactId": "badger-utils",
-      "version": "2027_alpha_8.0.0"
+      "version": "2027_beta_1.0.0"
     }
   ],
   "fileName": "badger-utils.json",
-  "wpilibYear": "2027_alpha8",
+  "wpilibVersion": "2027.1-1",
   "jsonUrl": "https://raw.githubusercontent.com/team1306/badger-utils/main/vendordep.json",
   "name": "BadgerUtil",
   "jniDependencies": [],
@@ -15,14 +15,26 @@
     "https://jitpack.io"
   ],
   "cppDependencies": [],
-  "version": "2027_alpha_8.0.0",
+  "version": "2027_beta_1.0.0",
   "uuid": "98c58c53-7a46-49a6-869e-e08f9b7e7f9e",
   "requires": [
     {
       "uuid": "d820cc26-74e3-11ec-90d6-0242ac120003",
       "errorMessage": "AdvantageKit is required!",
       "offlineFileName": "AdvantageKit.json",
-      "onlineUrl": "https://raw.githubusercontent.com/wpilibsuite/vendor-json-repo/main/2027_alpha8/AdvantageKit-27.0.0-alpha-7.json"
+      "onlineUrl": "https://raw.githubusercontent.com/wpilibsuite/vendor-json-repo/main/2027.1-1/AdvantageKit-27.0.0-beta-1.json"
+    },
+    {
+      "uuid": "e995de00-2c64-4df5-8831-c1441420ff19",
+      "errorMessage": "CTRE Phoenix 6 is required!",
+      "offlineFileName": "Phoenix6-frc2027.1-1-latest.json",
+      "onlineUrl": "https://maven.ctr-electronics.com/release/com/ctre/phoenix6/latest/Phoenix6-frc2027.1-1-latest.json"
+    },
+    {
+      "uuid": "4decdc05-a056-46cf-9561-39449bbb0130",
+      "errorMessage": "Commands v3 is required! Install CommandsV3 from the WPILib offline vendor libraries.",
+      "offlineFileName": "CommandsV3.json",
+      "onlineUrl": ""
     }
   ]
 }

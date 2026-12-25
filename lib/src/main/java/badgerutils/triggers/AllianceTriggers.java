@@ -1,5 +1,6 @@
 package badgerutils.triggers;
 
+import java.util.Optional;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.command3.Trigger;
 import org.wpilib.driverstation.Alliance;
@@ -17,7 +18,7 @@ public final class AllianceTriggers {
    *     present
    */
   public static boolean isRedAlliance() {
-    var alliance = MatchState.getAlliance();
+    Optional<Alliance> alliance = MatchState.getAlliance();
     return alliance.isEmpty() || (alliance.get() == Alliance.RED);
   }
 

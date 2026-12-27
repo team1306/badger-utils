@@ -11,7 +11,7 @@ class PreLoopHooksTest {
   void closingRegistrationStopsFutureCallsAndIsIdempotent() {
     PreLoopHooks hooks = new PreLoopHooks();
     AtomicInteger calls = new AtomicInteger();
-    var registration = hooks.add(calls::incrementAndGet);
+    RobotSimHarness.HookRegistration registration = hooks.add(calls::incrementAndGet);
     hooks.run();
     registration.close();
     registration.close();
@@ -24,8 +24,8 @@ class PreLoopHooksTest {
     PreLoopHooks hooks = new PreLoopHooks();
     AtomicInteger calls = new AtomicInteger();
     Runnable callback = calls::incrementAndGet;
-    var first = hooks.add(callback);
-    var second = hooks.add(callback);
+    RobotSimHarness.HookRegistration first = hooks.add(callback);
+    RobotSimHarness.HookRegistration second = hooks.add(callback);
     first.close();
     first.close();
     hooks.run();

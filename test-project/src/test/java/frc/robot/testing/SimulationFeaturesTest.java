@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
 import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.XboxController;
@@ -43,8 +44,8 @@ class SimulationFeaturesTest extends RobotSimulationTestBase {
     try (SimFixture fixture = SimFixtures.createTestSubsystemFixture(harness)) {
       assertEquals(2, fixture.motors().size());
       assertEquals(1, fixture.encoders().size());
-      var scheduler = Scheduler.getDefault();
-      var defaultCommand = scheduler.getDefaultCommandFor(subsystem);
+      Scheduler scheduler = Scheduler.getDefault();
+      Command defaultCommand = scheduler.getDefaultCommandFor(subsystem);
       assertNotNull(defaultCommand);
       harness.enableTeleop();
       harness.stepUntilOrFail(
@@ -52,7 +53,7 @@ class SimulationFeaturesTest extends RobotSimulationTestBase {
       fixture.assertMotorsRunning(harness, "default drives both motors", MAX_LOOPS);
 
       // A zero-output command makes the handoff observable even with motor current limits.
-      var idle = subsystem.runDutyCycleCommand(0);
+      Command idle = subsystem.runDutyCycleCommand(0);
       scheduler.schedule(idle);
       try {
         harness.stepUntilOrFail("idle takes over", () -> scheduler.isRunning(idle), MAX_LOOPS);
@@ -115,7 +116,7 @@ class SimulationFeaturesTest extends RobotSimulationTestBase {
   void customSensorHookIsRemovedWhenItsScopeEnds() {
     AtomicInteger calls = new AtomicInteger();
     try (SimFixture fixture = SimFixtures.createTestSubsystemFixture(harness)) {
-      try (var hook =
+      try (RobotSimHarness.HookRegistration hook =
           harness.addPreLoopHook(
               () -> {
                 calls.incrementAndGet();
@@ -142,7 +143,7 @@ class SimulationFeaturesTest extends RobotSimulationTestBase {
         assertEquals(owner.motors(), borrowed.motors());
         harness.step();
       }
-      var command = subsystem.runDutyCycleCommand(0.4);
+      Command command = subsystem.runDutyCycleCommand(0.4);
       owner.startCommand(harness, command);
       try {
         harness.stepUntilOrFail(

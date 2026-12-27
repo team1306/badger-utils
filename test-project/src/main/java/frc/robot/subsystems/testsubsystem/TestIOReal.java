@@ -1,9 +1,9 @@
 package frc.robot.subsystems.testsubsystem;
 
-import badgerutils.advantagekit.PIDTunable;
 import badgerutils.advantagekit.cancoder.CANCoderSignals;
 import badgerutils.advantagekit.talonfx.TalonFXSignals;
 import badgerutils.motor.MotorGroup;
+import badgerutils.networktables.PIDTunable;
 import com.ctre.phoenix6.configs.SlotConfigs;
 import com.ctre.phoenix6.controls.DutyCycleOut;
 import com.ctre.phoenix6.hardware.CANcoder;

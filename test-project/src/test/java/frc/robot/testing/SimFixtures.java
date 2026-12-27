@@ -12,10 +12,9 @@ public final class SimFixtures {
 
   /** Creates observer handles matching TestIOReal's IDs AND bus. Caller must close the fixture. */
   public static SimFixture createTestSubsystemFixture(RobotSimHarness<?> harness) {
-    // Ownership transfers only after construction succeeds; clean up partial construction too.
     TalonFX left = new TalonFX(0, Constants.CAN_BUS);
     TalonFX right = new TalonFX(1, Constants.CAN_BUS);
-    CANCoder encoder = new CANcoder(2, Constants.CAN_BUS);
+    CANcoder encoder = new CANcoder(2, Constants.CAN_BUS);
     return new SimFixture(
         harness,
         new TalonFX[] {left, right},

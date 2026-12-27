@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import org.littletonrobotics.junction.AutoLogOutputManager;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command3.Scheduler;
+import org.wpilib.driverstation.RobotState;
 import org.wpilib.driverstation.XboxController;
 import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.HAL;
@@ -99,6 +100,8 @@ public final class RobotSimHarness<C> {
     // registered and the cycle opened by Logger.start() is closed.
     AutoLogOutputManager.addObject(robot);
     Logger.AdvancedHooks.invokePeriodicAfterUser(0, 0);
+    // Without startCompetition(), WPILib needs this notification to expose the selected mode.
+    RobotState.observeUserProgramStarting();
 
     step(SETTLE_LOOPS);
   }

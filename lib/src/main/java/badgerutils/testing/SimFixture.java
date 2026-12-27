@@ -7,26 +7,21 @@ import com.ctre.phoenix6.sim.TalonFXSimState;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
+import org.wpilib.driverstation.RobotState;
 
 /**
- * Observes the four shooter motors through Phoenix's simulation layer, and feeds them the inputs a
- * physical robot would supply.
- *
- * <p>These are second handles on the same CAN IDs that the team robot drives. Phoenix keys a
- * device's simulation state purely by device ID, so a second {@code TalonFX} observes the identical
- * simulated device. That lets tests read what the real IO layer commanded without adding test-only
- * accessors to shipping code.
- *
- * <p>Note that the shooter's left and right pairs are configured with opposite inversion, so a
- * command that spins the wheels the same direction physically produces opposite-signed outputs.
- * Assertions must use magnitude, not sign.
+ * Supplies simulated Phoenix devices with power and checks motor outputs across robot loops. Motor
+ * assertion failures report each motor in fixture order. Use {@link #nameMotor} to add
+ * subsystem-specific names alongside CAN IDs.
  */
 public class SimFixture implements AutoCloseable {
 
@@ -44,6 +39,7 @@ public class SimFixture implements AutoCloseable {
   public static final double MIN_COMMAND_AMPS = 1.0;
 
   private final Map<TalonFX, TalonFXSimState> motorSims;
+  private final Map<TalonFX, String> motorNames = new HashMap<>();
   private final Map<CANcoder, CANcoderSimState> encoders;
   private final RobotSimHarness.HookRegistration hookRegistration;
   private final List<AutoCloseable> ownedDevices = new ArrayList<>();
@@ -68,7 +64,7 @@ public class SimFixture implements AutoCloseable {
       DeviceOwnership ownership) {
     Objects.requireNonNull(harness, "harness");
     Objects.requireNonNull(ownership, "ownership");
-    this.motorSims = new HashMap<>();
+    this.motorSims = new LinkedHashMap<>();
     for (TalonFX motor : motors) {
       this.motorSims.put(motor, motor.getSimState());
     }
@@ -83,9 +79,18 @@ public class SimFixture implements AutoCloseable {
       ownedDevices.addAll(this.encoders.keySet());
     }
     hookRegistration = harness.addPreLoopHook(this::feedSimInputs);
+  }
 
-    // Deliberately no getConfigurator().apply(...) anywhere in this class: these handles observe
-    // the devices, they must not reconfigure what ShooterIOReal set up.
+  /** Adds a display name for a motor in this fixture and returns the fixture for chaining. */
+  public SimFixture nameMotor(TalonFX motor, String name) {
+    if (!motorSims.containsKey(motor)) {
+      throw new IllegalArgumentException("Motor does not belong to this fixture");
+    }
+    if (name.isBlank()) {
+      throw new IllegalArgumentException("Motor name must contain visible text");
+    }
+    motorNames.put(motor, name.strip());
+    return this;
   }
 
   /**
@@ -117,20 +122,67 @@ public class SimFixture implements AutoCloseable {
     }
   }
 
+  /**
+   * Checks every motor before stepping and after each loop until all pass at the same time.
+   * Describe the expected result in {@code failureMessage}. The timeout report uses the last
+   * predicate results and samples diagnostic signals only on failure.
+   *
+   * @throws AssertionError if the fixture has no motors or the condition times out
+   */
   public void checkMotorCondition(
       RobotSimHarness<?> harness,
       String failureMessage,
       Function<TalonFX, Boolean> condition,
       int maxLoops) {
-    harness.stepUntilOrFail(
-        failureMessage,
-        () -> {
-          for (TalonFX motor : motors()) {
-            if (!condition.apply(motor)) return false;
-          }
-          return true;
-        },
-        maxLoops);
+    if (motorSims.isEmpty()) {
+      throw new AssertionError(
+          "Cannot check motor condition on a fixture with no motors: " + failureMessage);
+    }
+    if (maxLoops < 0) {
+      throw new IllegalArgumentException("maxLoops must be nonnegative");
+    }
+
+    Map<TalonFX, Boolean> results = new LinkedHashMap<>();
+    boolean passed =
+        harness.stepUntil(
+            () -> {
+              boolean allPassed = true;
+              for (TalonFX motor : motorSims.keySet()) {
+                boolean matches = condition.apply(motor);
+                results.put(motor, matches);
+                allPassed &= matches;
+              }
+              return allPassed;
+            },
+            maxLoops);
+    if (!passed) {
+      throw new AssertionError(timeoutReport(failureMessage, maxLoops, results));
+    }
+  }
+
+  private String timeoutReport(String failureMessage, int loops, Map<TalonFX, Boolean> results) {
+    StringBuilder report =
+        new StringBuilder()
+            .append("Timed out after ")
+            .append(loops)
+            .append(loops == 1 ? " loop" : " loops")
+            .append(" waiting for: ")
+            .append(failureMessage)
+            .append("\nRobot mode=")
+            .append(RobotState.getRobotMode())
+            .append(" enabled=")
+            .append(RobotState.isEnabled());
+    for (Map.Entry<TalonFX, Boolean> result : results.entrySet()) {
+      TalonFX motor = result.getKey();
+      report.append(result.getValue() ? "\nPASS  " : "\nFAIL  ");
+      try {
+        report.append(describe(motor));
+      } catch (RuntimeException e) {
+        // A failed signal read should not hide the timeout or the other motors' data.
+        report.append(motorLabel(motor)).append(" diagnostics unavailable: ").append(e);
+      }
+    }
+    return report.toString();
   }
 
   public void startCommand(RobotSimHarness<?> harness, Command command) {
@@ -142,7 +194,7 @@ public class SimFixture implements AutoCloseable {
   public void assertMotorsRunning(RobotSimHarness<?> harness, String failureMessage, int maxLoops) {
     checkMotorCondition(
         harness,
-        failureMessage,
+        failureMessage + "\nExpected |torque current| > " + MIN_COMMAND_AMPS + " A on every motor",
         motor -> Math.abs(torqueCurrentAmps(motor)) > MIN_COMMAND_AMPS,
         maxLoops);
   }
@@ -150,7 +202,7 @@ public class SimFixture implements AutoCloseable {
   public void assertMotorsStopped(RobotSimHarness<?> harness, String failureMessage, int maxLoops) {
     checkMotorCondition(
         harness,
-        failureMessage,
+        failureMessage + "\nExpected |torque current| <= " + MIN_COMMAND_AMPS + " A on every motor",
         motor -> Math.abs(torqueCurrentAmps(motor)) <= MIN_COMMAND_AMPS,
         maxLoops);
   }
@@ -193,11 +245,18 @@ public class SimFixture implements AutoCloseable {
     return motor.getFault_RemoteSensorDataInvalid().getValue();
   }
 
-  /** One-line dump of everything a failing assertion might want to explain itself. */
+  private String motorLabel(TalonFX motor) {
+    String id = "CAN " + motor.getDeviceID();
+    String name = motorNames.get(motor);
+    return name == null ? id : name + " (" + id + ")";
+  }
+
+  /** Reports the raw closed-loop reference in the active control mode's units. */
   public String describe(TalonFX motor) {
     return String.format(
-        "%-12s torqueCurrent=%8.3fA motorVoltage=%7.3fV closedLoopRef=%7.3frps remoteSensorBad=%s",
-        motor.getDeviceID(),
+        Locale.ROOT,
+        "%s  torqueCurrent=%.3f A  motorVoltage=%.3f V  closedLoopRef=%.3f  remoteSensorInvalid=%s",
+        motorLabel(motor),
         torqueCurrentAmps(motor),
         motorVoltageVolts(motor),
         closedLoopReferenceRps(motor),

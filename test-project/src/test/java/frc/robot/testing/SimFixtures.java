@@ -16,9 +16,11 @@ public final class SimFixtures {
     TalonFX right = new TalonFX(1, Constants.CAN_BUS);
     CANcoder encoder = new CANcoder(2, Constants.CAN_BUS);
     return new SimFixture(
-        harness,
-        new TalonFX[] {left, right},
-        new CANcoder[] {encoder},
-        SimFixture.DeviceOwnership.OWNED);
+            harness,
+            new TalonFX[] {left, right},
+            new CANcoder[] {encoder},
+            SimFixture.DeviceOwnership.OWNED)
+        .nameMotor(left, "Left")
+        .nameMotor(right, "Right");
   }
 }

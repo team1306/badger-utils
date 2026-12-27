@@ -87,7 +87,7 @@ All simulation test classes must share this extension and run sequentially in on
 the command scheduler, and logging have shared state. The robot project must provide JUnit Jupiter
 and the WPILib/Phoenix simulation natives through its GradleRIO test configuration.
 
-### Fixture cleanup
+### Simulation examples
 
 For runnable examples, see
 [`SimulationFeaturesTest`](test-project/src/test/java/frc/robot/testing/SimulationFeaturesTest.java)
@@ -108,6 +108,36 @@ applied to the library's separate unit tests. GradleRIO supplies desktop simulat
 examples share one robot per JVM and disable JUnit parallel execution. The command test keeps
 the robot's configured default, interrupts it with an idle command, and verifies that the default
 resumes after cancellation. Disabling the robot should stop both motors.
+
+### Motor assertion diagnostics
+
+`assertMotorsRunning`, `assertMotorsStopped`, and `checkMotorCondition` automatically report
+timeouts. Each report includes the assertion description, elapsed loops, robot mode, enabled
+state, and a row for each motor in fixture order. The built-in checks include their torque
+current thresholds. For custom checks, put the expected values and units in the description.
+
+Motor names are optional. In your fixture factory, label the same handles you passed to the
+constructor so failures show both names and CAN IDs.
+
+```java
+fixture.nameMotor(left, "Left").nameMotor(right, "Right");
+```
+
+An example timeout with a custom voltage check looks like this.
+
+```text
+Timed out after 25 loops waiting for: both motors above 1 V in magnitude
+Robot mode=TELEOPERATED enabled=true
+PASS  Left (CAN 0)  torqueCurrent=59.450 A  motorVoltage=-1.498 V  closedLoopRef=0.000  remoteSensorInvalid=false
+FAIL  Right (CAN 1)  torqueCurrent=0.000 A  motorVoltage=0.000 V  closedLoopRef=0.000  remoteSensorInvalid=false
+```
+
+Each check evaluates every motor, so use a predicate without side effects. The result comes
+from the last check. The fixture reads the diagnostic signals immediately afterward, without
+stepping the robot again. The closed-loop reference uses the active control mode's units.
+Encoder-only fixtures are valid, but motor assertions on them fail immediately.
+
+### Fixture cleanup
 
 Close each per-test fixture with try-with-resources (or in `@AfterEach` for fixtures created in
 `@BeforeEach`). This removes its pre-loop callback so it does not accumulate across tests:

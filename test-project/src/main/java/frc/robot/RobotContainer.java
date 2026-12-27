@@ -29,4 +29,8 @@ public class RobotContainer {
   public Command getAutonomousCommand() {
     return null;
   }
+
+  public TestSubsystem getTestSubsystem() {
+    return testSubsystem;
+  }
 }

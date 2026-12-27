@@ -65,6 +65,25 @@ and the WPILib/Phoenix simulation natives through its GradleRIO test configurati
 
 ### Fixture cleanup
 
+For runnable examples, see
+[`SimulationFeaturesTest`](test-project/src/test/java/frc/robot/testing/SimulationFeaturesTest.java)
+and the supporting adapter, shared test base, and fixture factory under `test-project/src/test/java`.
+The suite covers typed subsystem access, command scheduling/cancellation, controller input delivery,
+stepping and conditional waits, motor assertions and diagnostics, encoder input hooks, and both
+owned and borrowed fixture lifetimes. This test robot has no production controller bindings, so
+the controller example tests input readback separately from the subsystem command tests.
+
+From `test-project`, with Java 25 configured, run:
+
+```powershell
+.\gradlew.bat :test --tests frc.robot.testing.SimulationFeaturesTest
+```
+
+The leading colon selects only the test project's test task, avoiding the same class filter being
+applied to the library's separate unit tests. GradleRIO supplies desktop simulation natives. The
+examples temporarily replace the robot's full-output default command with an idle command, share
+one robot per JVM, and disable JUnit parallel execution.
+
 Close each per-test fixture with try-with-resources (or in `@AfterEach` for fixtures created in
 `@BeforeEach`). This removes its pre-loop callback so it does not accumulate across tests:
 

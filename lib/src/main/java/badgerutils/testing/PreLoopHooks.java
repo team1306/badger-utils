@@ -14,7 +14,7 @@ final class PreLoopHooks {
   }
 
   void run() {
-    entries.forEach(Entry::run);
+    entries.forEach(t -> t.run());
   }
 
   private final class Entry implements RobotSimHarness.HookRegistration {

@@ -67,6 +67,11 @@ public class Robot extends LoggedRobot {
     robotContainer = new RobotContainer();
   }
 
+  /** Returns the container used by this robot, including by the test-only simulation adapter. */
+  public RobotContainer getRobotContainer() {
+    return robotContainer;
+  }
+
   /** This function is called periodically during all modes. */
   @Override
   public void robotPeriodic() {
